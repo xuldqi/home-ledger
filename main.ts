@@ -14,13 +14,26 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Pre-flight, before anything is copied: the hand-in only works if the app's entry page is on disk and
+// every screenshot shots.json promises is really there. Failing here names the missing file; failing
+// after the copy would hand the judge a site with a hole in it and no word about which file went missing.
+if (!existsSync(join(here, 'app', 'index.html'))) {
+  throw new Error('pre-flight: app/index.html is missing, so the site has no entry page');
+}
+const promisedShots = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'));
+for (const shot of promisedShots) {
+  if (!existsSync(join(here, 'screenshots', shot.file))) {
+    throw new Error(`pre-flight: shots.json promises ${shot.file} but screenshots/${shot.file} is not on disk`);
+  }
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
@@ -34,3 +47,25 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Final tally of the hand-in: walk what was copied and count its files and bytes, so the build log shows
+// the entry's real size at a glance instead of leaving it to be guessed from the dossier.
+function tally(dir) {
+  let files = 0;
+  let bytes = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const sub = tally(path);
+      files += sub.files;
+      bytes += sub.bytes;
+    } else {
+      files += 1;
+      bytes += statSync(path).size;
+    }
+  }
+  return { files, bytes };
+}
+const appTally = tally(join(out, 'app'));
+const shotTally = tally(join(out, 'screenshots'));
+console.log(`handed in: app ${appTally.files} files / ${appTally.bytes} bytes, screenshots ${shotTally.files} files / ${shotTally.bytes} bytes`);
