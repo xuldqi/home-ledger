@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLedger — Household Budget Planner</title>
+<meta name="description" content="A household budget planner that runs entirely in your browser: track income and spending, set monthly budgets, and save toward goals. No account, no server, your data never leaves your device.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark">H</span>
+      <span class="brand-text">HomeLedger<small>Household budget planner</small></span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Goals</a>
+      <a href="#/insights" data-nav="insights">Insights</a>
+    </nav>
+  </div>
+</header>
+<main id="app" class="page"></main>
+<footer class="site-footer">
+  <p>HomeLedger runs entirely in your browser — your figures are stored on this device only, never sent anywhere. The sample household shown on first run is example data; clear it on the <a href="#/insights">Insights</a> page and start with your own.</p>
+</footer>
+</body>
+</html>
