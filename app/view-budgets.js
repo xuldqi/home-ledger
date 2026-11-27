@@ -13,6 +13,11 @@ let month = currentMonth();
 export function render(app) {
   const s = load();
   const t = monthTotals(month);
+  // Pace for the month still in progress: the share of the month gone by.
+  const isCurrent = month === currentMonth();
+  const nowD = new Date();
+  const daysInMonth = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
+  const paceFrac = nowD.getDate() / daysInMonth;
   const rows = EXPENSE_CATEGORIES.map((cat) => {
     const budget = s.budgets[cat] || 0;
     const spent = t.byCategory[cat] || 0;
@@ -42,9 +47,9 @@ export function render(app) {
         <div class="progress-row">
           <div class="progress-head">
             <span class="name">${r.cat}</span>
-            <span class="nums"><strong>${money(r.spent)}</strong> spent${r.budget ? ` of ${money(r.budget)}` : ' · no budget set'}</span>
+            <span class="nums"><strong>${money(r.spent)}</strong> spent${r.budget ? ` of ${money(r.budget)} · ${Math.round(r.pct * 100)}%` : ' · no budget set'}</span>
           </div>
-          <div class="progress-track"><div class="progress-fill ${r.pct > 1 ? 'over' : r.pct > 0.85 ? 'warn' : ''}" style="width:${r.budget ? Math.min(100, r.pct * 100) : 0}%"></div></div>
+          <div class="progress-track"><div class="progress-fill ${r.pct > 1 ? 'over' : r.pct > 0.85 ? 'warn' : ''}" style="width:${r.budget ? Math.min(100, r.pct * 100) : 0}%"></div>${isCurrent && r.budget ? `<span class="pace-tick" style="left:${paceFrac * 100}%"></span>` : ''}</div>
           <div style="display:flex;gap:8px;align-items:center;margin-top:7px">
             <label style="font-size:13px;color:var(--ink-soft)">Monthly limit $
               <input type="number" min="0" step="10" value="${r.budget || ''}" placeholder="0"
@@ -57,7 +62,9 @@ export function render(app) {
         </div>`).join('')}
     </div>
     <div class="note">Budgets apply to every month — set them once for a typical month.
-    A category with no limit still appears here so nothing is invisible.</div>`;
+    A category with no limit still appears here so nothing is invisible.${isCurrent ? `
+    This month, the dark tick on each bar marks a steady pace at day ${nowD.getDate()} of ${daysInMonth}:
+    a bar that has passed its tick is spending faster than the month is passing.` : ''}</div>`;
 
   app.querySelector('#prev').addEventListener('click', () => { month = shiftMonth(month, -1); render(app); });
   app.querySelector('#next').addEventListener('click', () => { month = shiftMonth(month, 1); render(app); });

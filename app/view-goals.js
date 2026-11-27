@@ -12,12 +12,22 @@ export function render(app) {
   const s = load();
   const months = lastMonths(currentMonth(), 3);
   const avgBalance = months.reduce((a, k) => a + monthTotals(k).balance, 0) / months.length;
+  const totalSaved = s.goals.reduce((a, g) => a + g.saved, 0);
+  const totalTarget = s.goals.reduce((a, g) => a + g.target, 0);
+  const totalPct = totalTarget > 0 ? totalSaved / totalTarget : 0;
 
   app.innerHTML = `
     <h1>Savings goals</h1>
     <p class="lede">Money with a job. Each goal tracks what has been put aside against its target,
     and the estimate under it assumes the household keeps saving at its recent pace
     (an average balance of ${money(Math.max(0, Math.round(avgBalance)))} a month over the last three months).</p>
+
+    ${s.goals.length ? `
+    <div class="card">
+      <div class="progress-head"><span class="name">All goals together</span>
+        <span class="nums"><strong>${money(totalSaved)}</strong> of ${money(totalTarget)} · ${Math.round(totalPct * 100)}% across ${s.goals.length} goal${s.goals.length > 1 ? 's' : ''}</span></div>
+      <div class="progress-track" style="height:12px"><div class="progress-fill" style="width:${Math.min(100, totalPct * 100)}%"></div></div>
+    </div>` : ''}
 
     ${s.goals.map((g) => {
       const pct = g.target > 0 ? g.saved / g.target : 0;

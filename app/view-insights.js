@@ -4,7 +4,7 @@
 // the sample household to start fresh.
 
 import {
-  load, clearAll, currentMonth, monthLabel, monthTotals, lastMonths, money,
+  load, clearAll, currentMonth, monthLabel, monthTotals, lastMonths, shiftMonth, money,
   CATEGORY_COLORS,
 } from './store.js';
 
@@ -30,6 +30,24 @@ export function render(app) {
     if (!withIncome.length) return 0;
     return Math.round((withIncome.reduce((a, t) => a + t.balance / t.income, 0) / withIncome.length) * 100);
   })();
+  // The category whose spending moved most against last month — the habit
+  // change most worth a look. Only categories with a real base last month
+  // count, so a $5 blip cannot headline.
+  const prevTotals = monthTotals(shiftMonth(cur, -1));
+  const prevName = monthLabel(shiftMonth(cur, -1)).split(' ')[0];
+  const curName = monthLabel(cur).split(' ')[0];
+  let mover = null;
+  for (const [cat, before] of Object.entries(prevTotals.byCategory)) {
+    if (before < 40) continue;
+    const nowAmt = curTotals.byCategory[cat] || 0;
+    const change = (nowAmt - before) / before;
+    if (!mover || Math.abs(change) > Math.abs(mover.change)) mover = { cat, before, nowAmt, change };
+  }
+  const avgRow = {
+    income: totals.reduce((a, t) => a + t.income, 0) / totals.length,
+    spending: totals.reduce((a, t) => a + t.spending, 0) / totals.length,
+    balance: totals.reduce((a, t) => a + t.balance, 0) / totals.length,
+  };
 
   app.innerHTML = `
     <h1>Insights</h1>
@@ -41,6 +59,10 @@ export function render(app) {
       <div class="kpi"><div class="kpi-label">Biggest single expense</div><div class="kpi-value">${biggest ? money(biggest.amount) : '—'}</div><div class="kpi-sub">${biggest ? `${biggest.note} · ${biggest.date}` : 'No expenses recorded'}</div></div>
     </div>
 
+    ${mover ? `<div class="note">Biggest change this month: <strong>${mover.cat}</strong> is
+    ${mover.change >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(mover.change * 100))}% on ${prevName} —
+    ${money(Math.round(mover.nowAmt))} in ${curName} against ${money(Math.round(mover.before))} last month.</div>` : ''}
+
     <h2>Six months side by side</h2>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Spending</th><th class="num">Balance</th><th class="num">Savings rate</th></tr></thead>
@@ -48,7 +70,10 @@ export function render(app) {
         <tr><td>${monthLabel(t.key)}</td><td class="num">${money(t.income)}</td><td class="num">${money(t.spending)}</td>
         <td class="num" style="color:${t.balance >= 0 ? 'var(--green)' : 'var(--red)'};font-weight:600">${money(t.balance)}</td>
         <td class="num">${t.income > 0 ? Math.round((t.balance / t.income) * 100) : 0}%</td></tr>`).join('')}
-      </tbody></table></div>
+      </tbody>
+      <tfoot><tr><td>Monthly average</td><td class="num">${money(Math.round(avgRow.income))}</td><td class="num">${money(Math.round(avgRow.spending))}</td>
+        <td class="num">${money(Math.round(avgRow.balance))}</td><td class="num">${avgRate}%</td></tr></tfoot>
+    </table></div>
 
     <h2>Where the money goes, all six months</h2>
     <div class="card">

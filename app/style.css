@@ -83,12 +83,31 @@ a { color: var(--green-dark); }
 .progress-head .name { font-weight: 600; }
 .progress-head .nums { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .progress-head .nums strong { color: var(--ink); }
-.progress-track { height: 10px; background: #edf0e9; border-radius: 6px; margin-top: 6px; overflow: hidden; }
+.progress-track { height: 10px; background: #edf0e9; border-radius: 6px; margin-top: 6px; overflow: visible; position: relative; }
 .progress-fill { height: 100%; border-radius: 6px; background: var(--green); }
 .progress-fill.warn { background: var(--amber); }
 .progress-fill.over { background: var(--red); }
 .progress-note { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
 .progress-note.over { color: var(--red); font-weight: 600; }
+
+/* Pace tick: where a steady spend-through-the-month would be by today */
+.pace-tick {
+  position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px;
+  background: var(--ink); opacity: 0.55; border-radius: 1px;
+}
+
+/* Month-over-month deltas in KPI sub-lines */
+.delta { font-weight: 600; }
+.delta.good { color: var(--green); }
+.delta.bad { color: var(--red); }
+
+/* Pace check card on the dashboard */
+.pace-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pace-verdict { font-weight: 700; font-size: 15px; }
+.pace-verdict.good { color: var(--green); }
+.pace-verdict.bad { color: var(--red); }
+.pace-nums { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-soft); margin-top: 7px; }
+.legend .swatch.line { height: 3px; width: 15px; vertical-align: middle; }
 
 /* Forms */
 form.entry-form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-items: end; }
